@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>급식 메뉴 이상형 월드컵 🏆</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Pretendard Font -->
+    <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.min.css" />
+    <!-- Canvas Confetti for Winner Celebration -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+    <style>
+        body {
+            font-family: 'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, system-ui, Roboto, sans-serif;
+            background: #0f172a;
+            background-image: 
+                radial-gradient(at 0% 0%, hsla(253,16%,7%,1) 0, transparent 50%), 
+                radial-gradient(at 50% 0%, hsla(225,39%,30%,0.35) 0, transparent 50%), 
+                radial-gradient(at 100% 0%, hsla(339,49%,30%,0.35) 0, transparent 50%);
+            min-height: 100vh;
+            overflow-x: hidden;
+            color: #f8fafc;
+        }
+
+        /* Glassmorphism Card */
+        .glass-card {
+            background: rgba(30, 41, 59, 0.55);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
+            transition: all 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        .glass-card:hover {
+            transform: translateY(-8px) scale(1.02);
+            border-color: rgba(255, 255, 255, 0.35);
+            box-shadow: 0 25px 60px rgba(99, 102, 241, 0.25);
+        }
+
+        /* Selection Animations */
+        .card-selected {
+            transform: scale(1.08) !important;
+            border-color: #fbbf24 !important;
+            box-shadow: 0 0 40px rgba(251, 191, 36, 0.5) !important;
+            z-index: 20;
+        }
+
+        .card-eliminated {
+            transform: scale(0.85) !important;
+            opacity: 0 !important;
+            filter: blur(6px);
+            pointer-events: none;
+        }
+
+        /* VS Badge Pulse */
+        @keyframes pulse-glow {
+            0%, 100% { transform: scale(1); box-shadow: 0 0 20px rgba(244, 63, 94, 0.5); }
+            50% { transform: scale(1.08); box-shadow: 0 0 35px rgba(244, 63, 94, 0.85); }
+        }
+        .vs-badge {
+            animation: pulse-glow 2.2s infinite ease-in-out;
+        }
+
+        /* Float Animation for Emoji */
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-10px); }
+        }
+        .emoji-float {
+            animation: float 3s ease-in-out infinite;
+        }
+
+        /* Fade In Up */
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fade-in-up {
+            animation: fadeInUp 0.5s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+    </style>
+</head>
+<body class="flex flex-col items-center justify-center p-4 sm:p-6">
+
+    <!-- Main Container -->
+    <div id="app" class="w-full max-w-5xl mx-auto flex flex-col items-center">
+
+        <!-- 1. Start Screen -->
+        <section id="start-screen" class="w-full max-w-xl text-center animate-fade-in-up py-12">
+            <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-indigo-500/20 border border-indigo-400/30 text-indigo-200 text-sm font-semibold mb-6">
+                <span>🏆</span> 16강 토너먼트
+            </div>
+            <h1 class="text-4xl sm:text-6xl font-extrabold tracking-tight mb-4 bg-gradient-to-r from-amber-200 via-rose-300 to-indigo-300 bg-clip-text text-transparent">
+                급식 메뉴<br>이상형 월드컵
+            </h1>
+            <p class="text-slate-300 text-base sm:text-lg mb-10 leading-relaxed">
+                학창 시절 우리를 설레게 했던 전설의 급식 메뉴 16가지!<br>
+                오늘 당신의 원픽 최애 급식을 가려보세요.
+            </p>
+            <div class="flex flex-wrap justify-center gap-3 text-3xl mb-10 opacity-90">
+                <span class="emoji-float" style="animation-delay: 0s">🍛</span>
+                <span class="emoji-float" style="animation-delay: 0.2s">🍗</span>
+                <span class="emoji-float" style="animation-delay: 0.4s">🍕</span>
+                <span class="emoji-float" style="animation-delay: 0.6s">🍜</span>
+                <span class="emoji-float" style="animation-delay: 0.8s">🥐</span>
+            </div>
+            <button onclick="startGame()" class="w-full sm:w-auto px-12 py-4 rounded-2xl bg-gradient-to-r from-indigo-500 via-purple-500 to-rose-500 text-white font-bold text-lg shadow-xl shadow-indigo-500/30 hover:shadow-rose-500/40 hover:scale-105 active:scale-95 transition-all cursor-pointer">
+                월드컵 시작하기 →
+            </button>
+        </section>
+
+        <!-- 2. Battle Screen -->
+        <section id="battle-screen" class="w-full hidden">
+            <!-- Header & Progress -->
+            <div class="flex flex-col sm:flex-row items-center justify-between gap-4 mb-6">
+                <div class="flex items-center gap-3">
+                    <span id="round-badge" class="px-4 py-1.5 rounded-full bg-rose-500/20 border border-rose-400/40 text-rose-200 font-bold text-sm sm:text-base">
+                        16강
+                    </span>
+                    <span id="match-progress" class="text-slate-300 font-medium text-sm sm:text-base">
+                        1 / 8 경기
+                    </span>
+                </div>
+                <button onclick="resetToStart()" class="text-xs sm:text-sm text-slate-400 hover:text-white transition-colors px-3 py-1.5 rounded-lg hover:bg-white/10">
+                    ↺ 처음부터 다시
+                </button>
+            </div>
+
+            <!-- Progress Bar -->
+            <div class="w-full h-2 bg-slate-800 rounded-full overflow-hidden mb-8">
+                <div id="progress-bar" class="h-full bg-gradient-to-r from-indigo-500 via-purple-500 to-rose-500 transition-all duration-500" style="width: 12.5%"></div>
+            </div>
+
+            <!-- Question -->
+            <h2 class="text-center text-xl sm:text-2xl font-bold text-white mb-8">
+                더 먹고 싶은 <span class="text-amber-300">급식 메뉴</span>를 선택하세요!
+            </h2>
+
+            <!-- VS Cards Arena -->
+            <div class="relative grid grid-cols-1 md:grid-cols-2 gap-6 sm:gap-10 items-stretch">
+                <!-- VS Badge (Centered) -->
+                <div class="vs-badge hidden md:flex items-center justify-center w-16 h-16 rounded-full bg-gradient-to-br from-rose-500 to-amber-500 text-white font-black text-xl absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-30 border-4 border-slate-900 select-none">
+                    VS
+                </div>
+
+                <!-- Left Card -->
+                <button id="card-left" onclick="selectWinner(0)" class="glass-card rounded-3xl p-8 sm:p-10 flex flex-col items-center justify-center text-center cursor-pointer group relative overflow-hidden">
+                    <div id="left-bg" class="absolute inset-0 opacity-15 transition-opacity group-hover:opacity-25"></div>
+                    <div id="left-emoji" class="text-7xl sm:text-8xl mb-6 transform group-hover:scale-110 transition-transform duration-300 relative z-10">🍛</div>
+                    <span id="left-tag" class="px-3 py-1 rounded-full text-xs font-semibold bg-white/10 text-slate-200 mb-3 relative z-10">태그</span>
+                    <h3 id="left-name" class="text-2xl sm:text-3xl font-extrabold text-white mb-2 relative z-10">메뉴 이름</h3>
+                    <p id="left-desc" class="text-slate-300 text-sm sm:text-base relative z-10">메뉴 설명</p>
+                </button>
+
+                <!-- Mobile VS Divider -->
+                <div class="flex md:hidden items-center justify-center -my-3 z-30">
+                    <span class="px-4 py-1 rounded-full bg-gradient-to-r from-rose-500 to-amber-500 text-white font-black text-sm shadow-lg">VS</span>
+                </div>
+
+                <!-- Right Card -->
+                <button id="card-right" onclick="selectWinner(1)" class="glass-card rounded-3xl p-8 sm:p-10 flex flex-col items-center justify-center text-center cursor-pointer group relative overflow-hidden">
+                    <div id="right-bg" class="absolute inset-0 opacity-15 transition-opacity group-hover:opacity-25"></div>
+                    <div id="right-emoji" class="text-7xl sm:text-8xl mb-6 transform group-hover:scale-110 transition-transform duration-300 relative z-10">🍗</div>
+                    <span id="right-tag" class="px-3 py-1 rounded-full text-xs font-semibold bg-white/10 text-slate-200 mb-3 relative z-10">태그</span>
+                    <h3 id="right-name" class="text-2xl sm:text-3xl font-extrabold text-white mb-2 relative z-10">메뉴 이름</h3>
+                    <p id="right-desc" class="text-slate-300 text-sm sm:text-base relative z-10">메뉴 설명</p>
+                </button>
+            </div>
+        </section>
+
+        <!-- 3. Winner Screen -->
+        <section id="winner-screen" class="w-full max-w-lg text-center hidden animate-fade-in-up py-6">
+            <div class="inline-flex items-center gap-2 px-5 py-2 rounded-full bg-amber-500/20 border border-amber-400/40 text-amber-200 text-sm font-bold mb-6">
+                <span>👑</span> 최종 우승 급식 메뉴!
+            </div>
+
+            <div class="glass-card rounded-3xl p-10 mb-8 relative overflow-hidden border-amber-400/40">
+                <div id="winner-bg" class="absolute inset-0 opacity-25"></div>
+                <div id="winner-emoji" class="text-8xl sm:text-9xl mb-6 emoji-float relative z-10">🏆</div>
+                <span id="winner-tag" class="px-3.5 py-1 rounded-full text-xs font-bold bg-amber-400/20 text-amber-200 border border-amber-400/30 mb-3 inline-block relative z-10">레전드</span>
+                <h2 id="winner-name" class="text-3xl sm:text-4xl font-black text-white mb-3 relative z-10">메뉴 이름</h2>
+                <p id="winner-desc" class="text-slate-200 text-base relative z-10">설명</p>
+            </div>
+
+            <div class="flex flex-col sm:flex-row gap-3 justify-center">
+                <button onclick="copyResult()" class="flex-1 px-6 py-4 rounded-2xl bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950 font-bold text-base shadow-lg hover:scale-105 active:scale-95 transition-all cursor-pointer">
+                    📋 결과 복사해서 자랑하기
+                </button>
+                <button onclick="startGame()" class="flex-1 px-6 py-4 rounded-2xl bg-white/10 hover:bg-white/20 border border-white/20 text-white font-bold text-base transition-all cursor-pointer">
+                    🔄 다시 하기
+                </button>
+            </div>
+        </section>
+
+        <!-- Creator Credit Footer -->
+        <footer class="mt-10 text-center text-slate-400 text-sm">
+            제작자: <span class="text-slate-200 font-semibold">김해성</span>
+        </footer>
+
+    </div>
+
+    <script>
+        // 16 Legendary School Lunch Menus
+        const ALL_MENUS = [
+            { name: "왕돈까스 & 데미글라스", emoji: "🥩", tag: "수요일의 기적", desc: "식판을 덮는 압도적 크기와 바삭함", color: "linear-gradient(135deg, #f59e0b, #ef4444)" },
+            { name: "스파게티 & 마늘빵", emoji: "🍝", tag: "양식 최강자", desc: "토마토 소스에 마늘빵 푹 찍어 먹기", color: "linear-gradient(135deg, #ef4444, #f97316)" },
+            { name: "치킨마요 덮밥", emoji: "🍗", tag: "호불호 제로", desc: "바삭한 치킨, 데리야끼 소스, 마요네즈의 황금비율", color: "linear-gradient(135deg, #eab308, #f97316)" },
+            { name: "제육볶음 & 상추쌈", emoji: "🌶️", tag: "밥도둑 1티어", desc: "매콤달콤 불향 가득한 돼지고기 볶음", color: "linear-gradient(135deg, #dc2626, #991b1b)" },
+            { name: "짜장밥 & 군만두", emoji: "🥟", tag: "중식 근본", desc: "진한 춘장 소스에 바삭한 야끼만두 조합", color: "linear-gradient(135deg, #334155, #64748b)" },
+            { name: "김치볶음밥 & 계란후라이", emoji: "🍳", tag: "완벽한 한 그릇", desc: "반숙 노른자 톡 터뜨려 비벼 먹는 맛", color: "linear-gradient(135deg, #f97316, #fbbf24)" },
+            { name: "함박스테이크", emoji: "🍖", tag: "육즙 폭발", desc: "부드러운 고기와 달콤한 소스, 콘샐러드", color: "linear-gradient(135deg, #7c2d12, #ea580c)" },
+            { name: "닭갈비 & 볶음밥", emoji: "🥘", tag: "매콤한 행복", desc: "쫄깃한 닭고기와 떡사리, 깻잎 향 가득", color: "linear-gradient(135deg, #e11d48, #f43f5e)" },
+            { name: "소불고기", emoji: "🍲", tag: "달달함의 정석", desc: "당면 호로록 건져 먹는 짭조름한 소고기", color: "linear-gradient(135deg, #b45309, #f59e0b)" },
+            { name: "로제 떡볶이 & 김말이", emoji: "🍢", tag: "트렌디 픽", desc: "꾸덕한 로제 소스에 바삭한 튀김 찍먹", color: "linear-gradient(135deg, #fb7185, #fdba74)" },
+            { name: "돈코츠 라멘", emoji: "🍜", tag: "국물 끝판왕", desc: "진한 사골 육수와 쫄깃한 면발의 조화", color: "linear-gradient(135deg, #d97706, #fef08a)" },
+            { name: "피자 토스트", emoji: "🍕", tag: "특식 데이", desc: "쭉 늘어나는 치즈와 햄, 옥수수 콘의 축복", color: "linear-gradient(135deg, #f43f5e, #fbbf24)" },
+            { name: "수제 버거 & 감자튀김", emoji: "🍔", tag: "금요일 특식", desc: "직접 패티 쌓아 먹는 재미가 있는 급식", color: "linear-gradient(135deg, #ea580c, #fde047)" },
+            { name: "양념치킨", emoji: "🍗", tag: "전설의 메뉴", desc: "달콤매콤한 소스가 코팅된 겉바속촉 치킨", color: "linear-gradient(135deg, #dc2626, #f59e0b)" },
+            { name: "카레라이스 & 치즈스틱", emoji: "🍛", tag: "든든한 조합", desc: "부드러운 카레에 쭉 늘어나는 치즈스틱", color: "linear-gradient(135deg, #ca8a04, #facc15)" },
+            { name: "비빔국수 & 떡갈비", emoji: "🥗", tag: "새콤달콤", desc: "입맛 확 살려주는 매콤새콤 국수와 고기", color: "linear-gradient(135deg, #be123c, #fb7185)" }
+        ];
+
+        // Tournament State
+        let currentRound = [];
+        let nextRound = [];
+        let currentIndex = 0;
+        let isAnimating = false;
+        let finalWinner = null;
+
+        // DOM Elements
+        const startScreen = document.getElementById('start-screen');
+        const battleScreen = document.getElementById('battle-screen');
+        const winnerScreen = document.getElementById('winner-screen');
+        const cardLeft = document.getElementById('card-left');
+        const cardRight = document.getElementById('card-right');
+
+        // Fisher-Yates Shuffle
+        function shuffle(array) {
+            const arr = [...array];
+            for (let i = arr.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [arr[i], arr[j]] = [arr[j], arr[i]];
+            }
+            return arr;
+        }
+
+        function startGame() {
+            currentRound = shuffle(ALL_MENUS);
+            nextRound = [];
+            currentIndex = 0;
+            finalWinner = null;
+            isAnimating = false;
+
+            startScreen.classList.add('hidden');
+            winnerScreen.classList.add('hidden');
+            battleScreen.classList.remove('hidden');
+
+            renderMatch();
+        }
+
+        function resetToStart() {
+            battleScreen.classList.add('hidden');
+            winnerScreen.classList.add('hidden');
+            startScreen.classList.remove('hidden');
+        }
+
+        function getRoundName(length) {
+            if (length === 16) return "16강";
+            if (length === 8) return "8강";
+            if (length === 4) return "준결승 (4강)";
+            if (length === 2) return "대망의 결승전";
+            return `${length}강`;
+        }
+
+        function renderMatch() {
+            const totalMatches = currentRound.length / 2;
+            const currentMatchNum = (currentIndex / 2) + 1;
+
+            document.getElementById('round-badge').textContent = getRoundName(currentRound.length);
+            document.getElementById('match-progress').textContent = `${currentMatchNum} / ${totalMatches} 경기`;
+            document.getElementById('progress-bar').style.width = `${(currentMatchNum / totalMatches) * 100}%`;
+
+            const leftItem = currentRound[currentIndex];
+            const rightItem = currentRound[currentIndex + 1];
+
+            // Reset card classes
+            cardLeft.classList.remove('card-selected', 'card-eliminated');
+            cardRight.classList.remove('card-selected', 'card-eliminated');
+
+            // Populate Left Card
+            document.getElementById('left-emoji').textContent = leftItem.emoji;
+            document.getElementById('left-tag').textContent = leftItem.tag;
+            document.getElementById('left-name').textContent = leftItem.name;
+            document.getElementById('left-desc').textContent = leftItem.desc;
+            document.getElementById('left-bg').style.background = leftItem.color;
+
+            // Populate Right Card
+            document.getElementById('right-emoji').textContent = rightItem.emoji;
+            document.getElementById('right-tag').textContent = rightItem.tag;
+            document.getElementById('right-name').textContent = rightItem.name;
+            document.getElementById('right-desc').textContent = rightItem.desc;
+            document.getElementById('right-bg').style.background = rightItem.color;
+        }
+
+        function selectWinner(side) {
+            if (isAnimating) return;
+            isAnimating = true;
+
+            const chosen = currentRound[currentIndex + side];
+            nextRound.push(chosen);
+
+            // Apply selection animations
+            if (side === 0) {
+                cardLeft.classList.add('card-selected');
+                cardRight.classList.add('card-eliminated');
+            } else {
+                cardRight.classList.add('card-selected');
+                cardLeft.classList.add('card-eliminated');
+            }
+
+            setTimeout(() => {
+                currentIndex += 2;
+
+                if (currentIndex >= currentRound.length) {
+                    if (nextRound.length === 1) {
+                        // Tournament Finished!
+                        showWinner(nextRound[0]);
+                        return;
+                    } else {
+                        // Advance to Next Round
+                        currentRound = nextRound;
+                        nextRound = [];
+                        currentIndex = 0;
+                    }
+                }
+
+                renderMatch();
+                isAnimating = false;
+            }, 520);
+        }
+
+        function showWinner(winner) {
+            finalWinner = winner;
+            battleScreen.classList.add('hidden');
+            winnerScreen.classList.remove('hidden');
+
+            document.getElementById('winner-emoji').textContent = winner.emoji;
+            document.getElementById('winner-tag').textContent = winner.tag;
+            document.getElementById('winner-name').textContent = winner.name;
+            document.getElementById('winner-desc').textContent = winner.desc;
+            document.getElementById('winner-bg').style.background = winner.color;
+
+            // Fire celebratory confetti!
+            fireConfetti();
+        }
+
+        function fireConfetti() {
+            const duration = 2500;
+            const end = Date.now() + duration;
+
+            (function frame() {
+                confetti({
+                    particleCount: 4,
+                    angle: 60,
+                    spread: 55,
+                    origin: { x: 0 },
+                    colors: ['#fbbf24', '#f43f5e', '#818cf8', '#34d399']
+                });
+                confetti({
+                    particleCount: 4,
+                    angle: 120,
+                    spread: 55,
+                    origin: { x: 1 },
+                    colors: ['#fbbf24', '#f43f5e', '#818cf8', '#34d399']
+                });
+
+                if (Date.now() < end) {
+                    requestAnimationFrame(frame);
+                }
+            }());
+        }
+
+        function copyResult() {
+            if (!finalWinner) return;
+            const text = `🏆 급식 메뉴 이상형 월드컵 결과!\n나의 원픽 최애 급식은 [${finalWinner.emoji} ${finalWinner.name}] 입니다!\n제작자: 김해성`;
+            
+            const textarea = document.createElement('textarea');
+            textarea.value = text;
+            document.body.appendChild(textarea);
+            textarea.select();
+            try {
+                document.execCommand('copy');
+                showToast("결과가 복사되었습니다! 친구에게 자랑해보세요 🎉");
+            } catch (err) {
+                showToast("복사에 실패했습니다.");
+            }
+            document.body.removeChild(textarea);
+        }
+
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            toast.textContent = msg;
+            toast.classList.remove('opacity-0', 'pointer-events-none');
+            toast.classList.add('opacity-100');
+            setTimeout(() => {
+                toast.classList.remove('opacity-100');
+                toast.classList.add('opacity-0', 'pointer-events-none');
+            }, 2500);
+        }
+    </script>
+</body>
+</html>
